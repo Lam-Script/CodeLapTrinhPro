@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mèo nhún nhảy 🐱</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background: linear-gradient(135deg, #ffd6e7, #e5d5ff);
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+h1 {
+    color: #ff5c9a;
+    margin-bottom: 50px;
+}
+
+.cat {
+    font-size: 120px;
+    animation: dance 0.6s infinite alternate ease-in-out;
+}
+
+@keyframes dance {
+    0% {
+        transform: translateY(0) rotate(-15deg);
+    }
+    50% {
+        transform: translateY(-50px) rotate(15deg);
+    }
+    100% {
+        transform: translateY(0) rotate(-15deg);
+    }
+}
+
+.heart {
+    font-size: 30px;
+    animation: heart 1s infinite;
+}
+
+@keyframes heart {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.5); }
+}
+
+p {
+    color: #ff4f91;
+    font-size: 20px;
+    margin-top: 35px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Welcome to my cat world 💗</h1>
+
+<div class="cat">🐱</div>
+
+<div class="heart">💖 💕 💗</div>
+
+<p>Mèo đang nhún nhảy vì bạn đó!</p>
+
+</body>
+</html>
