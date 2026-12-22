@@ -1,95 +1,2402 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CHIPI CHIPI CAT 🐱</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria Code — Trạm Lập Trình Vũ Trụ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #050510;
+      --panel-bg: rgba(12, 14, 34, 0.72);
+      --panel-bg-strong: rgba(9, 11, 28, 0.86);
+      --border-glow: rgba(139, 92, 246, 0.32);
+      --accent-1: #38bdf8;
+      --accent-2: #a855f7;
+      --accent-3: #f472b6;
+      --text-main: #eef2ff;
+      --text-dim: #94a3b8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #fb7185;
+      --ring-glow: rgba(56, 189, 248, 0.25);
+    }
 
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(168, 85, 247, 0.18), transparent 42%),
+        radial-gradient(circle at 80% 70%, rgba(56, 189, 248, 0.16), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.4), #03030a 85%);
+      pointer-events: none;
+    }
+
+    #cosmos-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .glass {
+      background: var(--panel-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-strong {
+      background: var(--panel-bg-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 14px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .glow-text {
+      text-shadow: 0 0 16px var(--accent-1), 0 0 28px var(--ring-glow);
+    }
+
+    .btn-cosmic {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent-1));
+      color: #fff;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 0 20px var(--ring-glow);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .btn-cosmic:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 0 28px var(--accent-1);
+    }
+    .btn-cosmic:active { transform: translateY(0); }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      transition: all 0.16s ease;
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--accent-1);
+    }
+
+    .tab-pill {
+      transition: all 0.16s ease;
+      border: 1px solid transparent;
+    }
+    .tab-pill.active {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--accent-1);
+      color: #fff;
+      box-shadow: 0 0 16px var(--ring-glow);
+    }
+
+    /* Code Editor */
+    .editor-shell {
+      position: relative;
+      display: flex;
+      min-height: 360px;
+      height: 430px;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      background: rgba(4, 6, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    @media (max-width: 768px) {
+      .editor-shell { height: 320px; }
+    }
+
+    .editor-gutter {
+      width: 52px;
+      flex-shrink: 0;
+      padding: 12px 6px 12px 4px;
+      background: rgba(15, 23, 42, 0.65);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 21px;
+      text-align: right;
+      color: #64748b;
+      overflow: hidden;
+      user-select: none;
+    }
+    .gutter-line {
+      height: 21px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      padding-right: 4px;
+      border-radius: 3px;
+    }
+    .gutter-line.active-line {
+      color: var(--accent-1);
+      font-weight: 700;
+    }
+    .gutter-line.has-error {
+      background: rgba(251, 113, 133, 0.18);
+      color: var(--err);
+      font-weight: 700;
+    }
+    .gutter-line.has-warn {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--warn);
+    }
+    .gutter-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+
+    .editor-textarea {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 12px 14px;
+      background: transparent;
+      color: #e2e8f0;
+      caret-color: var(--accent-1);
+      border: 0;
+      outline: none;
+      resize: none;
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      line-height: 21px;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 2;
+    }
+    .editor-textarea::selection {
+      background: rgba(56, 189, 248, 0.28);
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.35); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-1); }
+
+    /* Zen Mode */
+    body.zen-mode #workspace-grid,
+    body.zen-mode #top-subbar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(18px) scale(0.985);
+    }
+    #workspace-grid, #top-subbar {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    /* Radar animations */
+    #radar-poly {
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .radar-vertex {
+      cursor: pointer;
+      transition: transform 0.18s ease, r 0.18s ease;
+    }
+    .radar-vertex:hover { r: 7; }
+
+    /* Floating toast */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      animation: toastIn 0.25s ease;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Pulse badge */
+    .rank-badge {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent-1), var(--accent-3));
+      background-size: 200% 200%;
+      animation: gradShift 5s ease infinite;
+    }
+    @keyframes gradShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 3D Cosmic Planet + Rings Canvas -->
+  <canvas id="cosmos-canvas"></canvas>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 glass-strong border-x-0 border-t-0">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl rank-badge flex items-center justify-center shadow-lg shrink-0">
+          <i data-lucide="orbit" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-wide glow-text truncate">AETHERIA CODE</h1>
+          <p class="text-[11px] text-slate-300 truncate hidden sm:block">Trạm lập trình vũ trụ • Radar lục giác • Dò lỗi thời gian thực</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <!-- XP / Level -->
+        <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs">
+          <span class="text-amber-300 font-semibold" id="hud-level">Lv.1</span>
+          <div class="w-20 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="hud-xp-bar" class="h-full rounded-full" style="width: 15%; background: linear-gradient(90deg, var(--accent-2), var(--accent-1));"></div>
+          </div>
+          <span class="text-slate-300" id="hud-xp-text">15 XP</span>
+        </div>
+
+        <!-- Theme Picker -->
+        <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-full p-1" title="Đổi màu vũ trụ">
+          <button data-theme="nebula" class="theme-dot w-4 h-4 rounded-full bg-gradient-to-br from-purple-500 to-sky-400 ring-2 ring-white" title="Tinh vân Tím-Cyan"></button>
+          <button data-theme="solar" class="theme-dot w-4 h-4 rounded-full bg-gradient-to-br from-amber-400 to-rose-500 opacity-70 hover:opacity-100" title="Hoàng kim Thái dương"></button>
+          <button data-theme="matrix" class="theme-dot w-4 h-4 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 opacity-70 hover:opacity-100" title="Lục bảo Ma trận"></button>
+          <button data-theme="supernova" class="theme-dot w-4 h-4 rounded-full bg-gradient-to-br from-rose-500 to-violet-500 opacity-70 hover:opacity-100" title="Siêu tân tinh Đỏ"></button>
+        </div>
+
+        <!-- Ambient Sound -->
+        <button id="btn-audio" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5" title="Bật/tắt âm thanh vũ trụ">
+          <i data-lucide="volume-x" class="w-3.5 h-3.5" id="icon-audio"></i>
+          <span class="hidden sm:inline">Âm thanh</span>
+        </button>
+
+        <!-- Spin Toggle -->
+        <button id="btn-spin" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5" title="Bật/tắt quay hành tinh">
+          <i data-lucide="planet" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline" id="spin-label">Quay</span>
+        </button>
+
+        <!-- Zen Mode -->
+        <button id="btn-zen" class="btn-cosmic px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5" title="Ngắm hành tinh và vành đai toàn màn hình">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline" id="zen-label">Zen Vũ trụ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Action Bar -->
+  <div id="top-subbar" class="max-w-[1440px] w-full mx-auto px-3 sm:px-5 pt-3">
+    <div class="glass rounded-xl px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Ngôn ngữ:</span>
+        <select id="lang-select" class="bg-slate-900/90 text-slate-100 text-xs font-medium rounded-lg px-2.5 py-1.5 border border-white/15 focus:outline-none focus:border-sky-400">
+          <option value="python">Python (.py)</option>
+          <option value="lua">Lua / Luau (.lua)</option>
+          <option value="javascript">JavaScript (.js)</option>
+          <option value="html">HTML / CSS (.html)</option>
+          <option value="cpp">C++ (.cpp)</option>
+          <option value="sql">SQL (.sql)</option>
+          <option value="json">JSON (.json)</option>
+        </select>
+
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold ml-1 hidden sm:inline">Script mẫu:</span>
+        <select id="preset-select" class="bg-slate-900/90 text-slate-100 text-xs rounded-lg px-2.5 py-1.5 border border-white/15 focus:outline-none focus:border-sky-400 max-w-[230px]">
+        </select>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btn-run" class="btn-cosmic px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+          <span>Chạy / Quét</span>
+        </button>
+        <button id="btn-autofix" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 text-emerald-300 border-emerald-400/30">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+          <span>Sửa nhanh</span>
+        </button>
+        <button id="btn-format" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+          <i data-lucide="align-left" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Làm đẹp</span>
+        </button>
+        <button id="btn-save-vault" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+          <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Lưu</span>
+        </button>
+        <button id="btn-copy" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Copy</span>
+        </button>
+        <button id="btn-download" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Tải về</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace Grid -->
+  <main id="workspace-grid" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-3 grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+    <!-- Left Column: Editor + Runner (7 cols on xl) -->
+    <section class="xl:col-span-7 flex flex-col gap-3.5 min-w-0">
+      <!-- Code Editor Card -->
+      <div class="glass rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <input id="file-name-input" type="text" value="cosmic_orbit.py" class="ml-1.5 bg-transparent text-xs sm:text-sm font-semibold text-slate-100 border-b border-transparent hover:border-white/25 focus:border-sky-400 focus:outline-none px-1 py-0.5 w-44" />
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-300">
+            <span id="status-pill" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-medium">Sẵn sàng</span>
+            <span id="cursor-pos" class="mono text-slate-400">Dòng 1 : Cột 1</span>
+          </div>
+        </div>
+
+        <div class="editor-shell">
+          <div id="editor-gutter" class="editor-gutter"></div>
+          <textarea id="code-editor" class="editor-textarea" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Nhập hoặc dán bất kỳ code nào vào đây để quét lỗi và chấm điểm lục giác..."></textarea>
+        </div>
+
+        <!-- Live Metrics Strip -->
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+          <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400 uppercase">Dòng</div>
+            <div id="m-lines" class="text-xs font-bold text-slate-100 mono">0</div>
+          </div>
+          <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400 uppercase">Ký tự</div>
+            <div id="m-chars" class="text-xs font-bold text-slate-100 mono">0</div>
+          </div>
+          <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400 uppercase">Hàm/Lớp</div>
+            <div id="m-funcs" class="text-xs font-bold text-sky-300 mono">0</div>
+          </div>
+          <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400 uppercase">Ghi chú</div>
+            <div id="m-comments" class="text-xs font-bold text-purple-300 mono">0</div>
+          </div>
+          <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400 uppercase">Lỗi</div>
+            <div id="m-errors" class="text-xs font-bold text-rose-400 mono">0</div>
+          </div>
+          <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400 uppercase">Cảnh báo</div>
+            <div id="m-warns" class="text-xs font-bold text-amber-300 mono">0</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-400 flex-wrap gap-2">
+          <span>Mẹo: <kbd class="px-1 py-0.5 rounded bg-white/10 text-slate-200 mono">Ctrl+Enter</kbd> chạy/quét • <kbd class="px-1 py-0.5 rounded bg-white/10 text-slate-200 mono">Tab</kbd> thụt lề • <kbd class="px-1 py-0.5 rounded bg-white/10 text-slate-200 mono">Ctrl+/</kbd> ghi chú</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-load-buggy" class="text-rose-300 hover:text-rose-200 underline underline-offset-2">Thử code lỗi mẫu</button>
+            <button id="btn-clear-code" class="text-slate-400 hover:text-slate-200">Xóa trắng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Output / Tools Card -->
+      <div class="glass rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2">
+          <div class="flex items-center gap-1 flex-wrap">
+            <button data-outtab="console" class="out-tab tab-pill active px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5">
+              <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Console / Kết quả
+            </button>
+            <button data-outtab="outline" class="out-tab tab-pill px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-300">
+              <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Cấu trúc Code
+            </button>
+            <button data-outtab="vault" class="out-tab tab-pill px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-300">
+              <i data-lucide="folder-heart" class="w-3.5 h-3.5"></i> Kho Script (<span id="vault-count">0</span>)
+            </button>
+            <button data-outtab="toolkit" class="out-tab tab-pill px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-300">
+              <i data-lucide="wrench" class="w-3.5 h-3.5"></i> Công cụ phụ
+            </button>
+          </div>
+          <button id="btn-clear-console" class="text-[11px] text-slate-400 hover:text-slate-200">Dọn console</button>
+        </div>
+
+        <!-- Console Panel -->
+        <div id="panel-console" class="out-panel">
+          <div id="console-output" class="mono text-xs bg-slate-950/75 border border-white/10 rounded-xl p-3 min-h-[150px] max-h-[260px] overflow-y-auto space-y-1.5 leading-relaxed">
+            <div class="text-slate-400">// Nhấn "Chạy / Quét" (Ctrl+Enter) để thực thi JS/HTML/JSON hoặc phân tích sâu Python/Lua/C++/SQL.</div>
+          </div>
+          <iframe id="html-preview" title="HTML Live Preview" sandbox="allow-scripts" class="hidden w-full h-56 rounded-xl border border-white/15 bg-white mt-2"></iframe>
+        </div>
+
+        <!-- Outline Panel -->
+        <div id="panel-outline" class="out-panel hidden">
+          <div id="outline-list" class="bg-slate-950/70 border border-white/10 rounded-xl p-3 min-h-[150px] max-h-[260px] overflow-y-auto text-xs space-y-1.5">
+          </div>
+        </div>
+
+        <!-- Vault Panel -->
+        <div id="panel-vault" class="out-panel hidden">
+          <div class="flex items-center gap-2 mb-2">
+            <input id="vault-search" type="text" placeholder="Tìm script đã lưu..." class="flex-1 bg-slate-950/80 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-400" />
+            <button id="btn-export-vault" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs">Xuất JSON</button>
+          </div>
+          <div id="vault-list" class="space-y-2 max-h-[220px] overflow-y-auto"></div>
+        </div>
+
+        <!-- Toolkit Panel -->
+        <div id="panel-toolkit" class="out-panel hidden">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button id="tool-minify" class="btn-ghost rounded-xl p-2.5 text-xs text-left hover:border-sky-400">
+              <div class="font-semibold text-sky-300">Thu gọn (Minify)</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Xóa ghi chú & dòng thừa</div>
+            </button>
+            <button id="tool-strip-comments" class="btn-ghost rounded-xl p-2.5 text-xs text-left hover:border-purple-400">
+              <div class="font-semibold text-purple-300">Xóa Comment</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Chỉ giữ lại logic code</div>
+            </button>
+            <button id="tool-sort-lines" class="btn-ghost rounded-xl p-2.5 text-xs text-left hover:border-emerald-400">
+              <div class="font-semibold text-emerald-300">Sắp xếp dòng</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">A → Z theo bảng chữ cái</div>
+            </button>
+            <button id="tool-dedupe" class="btn-ghost rounded-xl p-2.5 text-xs text-left hover:border-amber-400">
+              <div class="font-semibold text-amber-300">Lọc dòng trùng</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Giữ mỗi dòng duy nhất</div>
+            </button>
+            <button id="tool-upper" class="btn-ghost rounded-xl p-2.5 text-xs text-left">
+              <div class="font-semibold text-slate-200">Base64 Mã hóa</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Hiện chuỗi Base64 ở Console</div>
+            </button>
+            <button id="tool-decode" class="btn-ghost rounded-xl p-2.5 text-xs text-left">
+              <div class="font-semibold text-slate-200">Base64 Giải mã</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Giải mã chuỗi đang nhập</div>
+            </button>
+            <button id="tool-count-freq" class="btn-ghost rounded-xl p-2.5 text-xs text-left">
+              <div class="font-semibold text-slate-200">Top Từ khóa</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Thống kê từ dùng nhiều</div>
+            </button>
+            <button id="tool-cosmic-ring" class="btn-ghost rounded-xl p-2.5 text-xs text-left">
+              <div class="font-semibold text-pink-300">Đổi kiểu Vành đai</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Bật/tắt chế độ siêu sáng</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Hexagon Power Chart + Bug Inspector + Script Cards (5 cols on xl) -->
+    <aside class="xl:col-span-5 flex flex-col gap-3.5 min-w-0">
+      <!-- Hexagon Power Radar Card -->
+      <div class="glass rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-1.5">
+              <i data-lucide="hexagon" class="w-4 h-4 text-sky-400"></i>
+              Bảng Lục Giác Độ Mạnh
+            </h2>
+            <p class="text-[11px] text-slate-400">Tự động chấm điểm theo thời gian thực • Bấm đỉnh để xem mẹo</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="text-right">
+              <div class="text-[10px] uppercase text-slate-400">Sức mạnh</div>
+              <div id="overall-score" class="text-lg font-extrabold glow-text mono leading-none">85</div>
+            </div>
+            <div id="overall-rank" class="rank-badge w-11 h-11 rounded-xl flex items-center justify-center text-base font-black text-white shadow-lg">A</div>
+          </div>
+        </div>
+
+        <!-- SVG Hexagon Radar -->
+        <div class="flex justify-center items-center py-1">
+          <svg id="radar-svg" viewBox="0 0 320 280" class="w-full max-w-[330px] h-auto overflow-visible">
+            <defs>
+              <linearGradient id="hexFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" id="grad-stop-1" stop-color="#a855f7" stop-opacity="0.52" />
+                <stop offset="100%" id="grad-stop-2" stop-color="#38bdf8" stop-opacity="0.38" />
+              </linearGradient>
+              <filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <g id="radar-grid"></g>
+            <polygon id="radar-poly" fill="url(#hexFillGrad)" stroke="#38bdf8" stroke-width="2.2" filter="url(#neonGlow)" points="" />
+            <g id="radar-points"></g>
+            <g id="radar-labels"></g>
+          </svg>
+        </div>
+
+        <!-- Selected Stat Tip -->
+        <div id="stat-tip-box" class="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-xs text-slate-200 flex items-start gap-2">
+          <i data-lucide="info" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>
+          <div>
+            <span class="font-semibold text-sky-300" id="stat-tip-title">Cú pháp (Syntax)</span>:
+            <span id="stat-tip-text">Bấm vào bất kỳ chỉ số nào trên lục giác để xem cách nâng cấp code lên rank SSS.</span>
+          </div>
+        </div>
+
+        <!-- Mini Stat Bars -->
+        <div id="stat-bars" class="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px]"></div>
+      </div>
+
+      <!-- Diagnostics / Bug Detector Card -->
+      <div class="glass rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5 flex-1">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold flex items-center gap-1.5">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-400"></i>
+            Dò Lỗi & Chẩn Đoán
+          </h2>
+          <span id="diag-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">0 lỗi</span>
+        </div>
+
+        <div id="diag-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1"></div>
+
+        <!-- Quick Script Picker Cards -->
+        <div class="border-t border-white/10 pt-3 mt-1">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-purple-400"></i>
+              Thư viện chọn nhanh
+            </h3>
+            <div class="flex gap-1" id="quick-lang-filters">
+              <button data-filter="all" class="qf-btn text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-white">Tất cả</button>
+              <button data-filter="python" class="qf-btn text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-300">Py</button>
+              <button data-filter="lua" class="qf-btn text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-300">Lua</button>
+              <button data-filter="javascript" class="qf-btn text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-300">JS</button>
+            </div>
+          </div>
+          <div id="quick-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[200px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Floating Zen Exit Button -->
+  <button id="btn-zen-exit" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 btn-cosmic px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 shadow-2xl">
+    <i data-lucide="code-2" class="w-4 h-4"></i>
+    Quay lại Bảng Lập Trình
+  </button>
+
+  <!-- Save Script Modal -->
+  <div id="save-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-2xl p-5 w-full max-w-md space-y-3 border border-white/20">
+      <h3 class="text-base font-bold flex items-center gap-2">
+        <i data-lucide="bookmark-plus" class="w-4 h-4 text-sky-400"></i>
+        Lưu Script vào Kho cá nhân
+      </h3>
+      <div class="space-y-2">
+        <label class="block text-xs text-slate-300">Tên script</label>
+        <input id="modal-script-title" type="text" placeholder="Ví dụ: Script Farm Vũ Trụ v1" class="w-full bg-slate-950/80 border border-white/15 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="modal-cancel" class="btn-ghost px-3.5 py-1.5 rounded-lg text-xs">Hủy</button>
+        <button id="modal-confirm-save" class="btn-cosmic px-4 py-1.5 rounded-lg text-xs">Lưu ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toast-container"></div>
+
+  <script>
+    // =========================================================================
+    // 1. THEMES & COSMIC 3D SCENE (Three.js + Canvas2D Fallback)
+    // =========================================================================
+    const THEMES = {
+      nebula: {
+        name: "Tinh vân Tím-Cyan",
+        accent1: "#38bdf8",
+        accent2: "#a855f7",
+        accent3: "#f472b6",
+        ringGlow: "rgba(56, 189, 248, 0.28)",
+        borderGlow: "rgba(139, 92, 246, 0.34)",
+        planetCore: 0x3b0764,
+        planetWire: 0x38bdf8,
+        halo: 0xa855f7,
+        ringInner: 0x38bdf8,
+        ringOuter: 0xf472b6,
+        bgDeep: "#050510"
+      },
+      solar: {
+        name: "Hoàng kim Thái dương",
+        accent1: "#fbbf24",
+        accent2: "#f97316",
+        accent3: "#fb7185",
+        ringGlow: "rgba(251, 191, 36, 0.28)",
+        borderGlow: "rgba(249, 115, 22, 0.36)",
+        planetCore: 0x451a03,
+        planetWire: 0xfbbf24,
+        halo: 0xf97316,
+        ringInner: 0xfde047,
+        ringOuter: 0xfb7185,
+        bgDeep: "#0d0603"
+      },
+      matrix: {
+        name: "Lục bảo Ma trận",
+        accent1: "#34d399",
+        accent2: "#06b6d4",
+        accent3: "#a7f3d0",
+        ringGlow: "rgba(52, 211, 153, 0.28)",
+        borderGlow: "rgba(16, 185, 129, 0.34)",
+        planetCore: 0x022c22,
+        planetWire: 0x34d399,
+        halo: 0x06b6d4,
+        ringInner: 0x34d399,
+        ringOuter: 0x22d3ee,
+        bgDeep: "#020b09"
+      },
+      supernova: {
+        name: "Siêu tân tinh Đỏ",
+        accent1: "#fb7185",
+        accent2: "#8b5cf6",
+        accent3: "#fde047",
+        ringGlow: "rgba(251, 113, 133, 0.30)",
+        borderGlow: "rgba(244, 63, 94, 0.35)",
+        planetCore: 0x3b0723,
+        planetWire: 0xfb7185,
+        halo: 0xe11d48,
+        ringInner: 0xfb7185,
+        ringOuter: 0xa78bfa,
+        bgDeep: "#0b0308"
+      }
+    };
+
+    let currentTheme = "nebula";
+    let cosmicSpin = true;
+    let ringHyperMode = false;
+    let cosmosCtx = null;
+
+    function applyTheme(key) {
+      if (!THEMES[key]) return;
+      currentTheme = key;
+      const t = THEMES[key];
+      const r = document.documentElement.style;
+      r.setProperty("--accent-1", t.accent1);
+      r.setProperty("--accent-2", t.accent2);
+      r.setProperty("--accent-3", t.accent3);
+      r.setProperty("--ring-glow", t.ringGlow);
+      r.setProperty("--border-glow", t.borderGlow);
+      r.setProperty("--bg-deep", t.bgDeep);
+
+      const s1 = document.getElementById("grad-stop-1");
+      const s2 = document.getElementById("grad-stop-2");
+      const poly = document.getElementById("radar-poly");
+      if (s1) s1.setAttribute("stop-color", t.accent2);
+      if (s2) s2.setAttribute("stop-color", t.accent1);
+      if (poly) poly.setAttribute("stroke", t.accent1);
+
+      document.querySelectorAll(".theme-dot").forEach(btn => {
+        const active = btn.dataset.theme === key;
+        btn.classList.toggle("ring-2", active);
+        btn.classList.toggle("ring-white", active);
+        btn.classList.toggle("opacity-70", !active);
+      });
+
+      if (cosmosCtx && cosmosCtx.updateTheme) {
+        cosmosCtx.updateTheme(t);
+      }
+      renderRadar();
+    }
+
+    function initCosmos() {
+      const canvas = document.getElementById("cosmos-canvas");
+      if (!canvas) return;
+
+      if (typeof THREE !== "undefined") {
+        try {
+          const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 1000);
+          camera.position.set(0, 1.4, 10.5);
+
+          // Group for the planet & its majestic rings
+          const planetGroup = new THREE.Group();
+          planetGroup.position.set(2.3, -0.35, -1.5);
+          planetGroup.rotation.z = 0.28;
+          planetGroup.rotation.x = 0.18;
+          scene.add(planetGroup);
+
+          const t = THEMES[currentTheme];
+
+          // Core Glowing Sphere
+          const coreGeo = new THREE.SphereGeometry(2.35, 40, 40);
+          const coreMat = new THREE.MeshBasicMaterial({
+            color: t.planetCore,
+            transparent: true,
+            opacity: 0.78
+          });
+          const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+          planetGroup.add(coreMesh);
+
+          // Outer Latitude/Longitude Wireframe Sphere
+          const wireGeo = new THREE.SphereGeometry(2.41, 28, 20);
+          const wireMat = new THREE.MeshBasicMaterial({
+            color: t.planetWire,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.26
+          });
+          const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+          planetGroup.add(wireMesh);
+
+          // Inner Halo Atmosphere Sphere
+          const haloGeo = new THREE.SphereGeometry(2.68, 32, 32);
+          const haloMat = new THREE.MeshBasicMaterial({
+            color: t.halo,
+            transparent: true,
+            opacity: 0.12,
+            side: THREE.BackSide
+          });
+          const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+          planetGroup.add(haloMesh);
+
+          // Ring Bands (smooth concentric Saturn-like rings)
+          const ringGeo1 = new THREE.RingGeometry(3.25, 4.15, 96);
+          const ringMat1 = new THREE.MeshBasicMaterial({
+            color: t.ringInner,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.34
+          });
+          const ringMesh1 = new THREE.Mesh(ringGeo1, ringMat1);
+          ringMesh1.rotation.x = Math.PI / 2;
+          planetGroup.add(ringMesh1);
+
+          const ringGeo2 = new THREE.RingGeometry(4.32, 5.2, 96);
+          const ringMat2 = new THREE.MeshBasicMaterial({
+            color: t.ringOuter,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.22
+          });
+          const ringMesh2 = new THREE.Mesh(ringGeo2, ringMat2);
+          ringMesh2.rotation.x = Math.PI / 2;
+          planetGroup.add(ringMesh2);
+
+          // Shimmering Ring Dust Particles
+          const dustCount = 2400;
+          const dustPos = new Float32Array(dustCount * 3);
+          const dustCol = new Float32Array(dustCount * 3);
+          const cInner = new THREE.Color(t.ringInner);
+          const cOuter = new THREE.Color(t.ringOuter);
+          for (let i = 0; i < dustCount; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 3.1 + Math.random() * 2.55;
+            const y = (Math.random() - 0.5) * 0.16;
+            dustPos[i * 3] = Math.cos(angle) * radius;
+            dustPos[i * 3 + 1] = y;
+            dustPos[i * 3 + 2] = Math.sin(angle) * radius;
+            const mix = (radius - 3.1) / 2.55;
+            const c = cInner.clone().lerp(cOuter, mix);
+            dustCol[i * 3] = c.r;
+            dustCol[i * 3 + 1] = c.g;
+            dustCol[i * 3 + 2] = c.b;
+          }
+          const dustGeo = new THREE.BufferGeometry();
+          dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+          dustGeo.setAttribute("color", new THREE.BufferAttribute(dustCol, 3));
+          const dustMat = new THREE.PointsMaterial({
+            size: 0.055,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending
+          });
+          const ringDust = new THREE.Points(dustGeo, dustMat);
+          planetGroup.add(ringDust);
+
+          // Deep Starfield
+          const starCount = 1900;
+          const starPos = new Float32Array(starCount * 3);
+          for (let i = 0; i < starCount; i++) {
+            starPos[i * 3] = (Math.random() - 0.5) * 75;
+            starPos[i * 3 + 1] = (Math.random() - 0.5) * 45;
+            starPos[i * 3 + 2] = -Math.random() * 55 - 2;
+          }
+          const starGeo = new THREE.BufferGeometry();
+          starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+          const starMat = new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: 0.09,
+            transparent: true,
+            opacity: 0.82
+          });
+          const stars = new THREE.Points(starGeo, starMat);
+          scene.add(stars);
+
+          // Secondary glowing mini moon
+          const moonGeo = new THREE.SphereGeometry(0.32, 18, 18);
+          const moonMat = new THREE.MeshBasicMaterial({ color: t.ringInner, wireframe: true, transparent: true, opacity: 0.65 });
+          const moon = new THREE.Mesh(moonGeo, moonMat);
+          planetGroup.add(moon);
+
+          // Mouse parallax
+          let mx = 0, my = 0;
+          window.addEventListener("mousemove", e => {
+            mx = (e.clientX / window.innerWidth - 0.5) * 0.9;
+            my = (e.clientY / window.innerHeight - 0.5) * 0.5;
+          });
+
+          const onResize = () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          };
+          window.addEventListener("resize", onResize);
+
+          let moonAngle = 0;
+          function animate() {
+            requestAnimationFrame(animate);
+            const speed = cosmicSpin ? (ringHyperMode ? 2.4 : 1.0) : 0.0;
+            wireMesh.rotation.y += 0.0022 * speed;
+            coreMesh.rotation.y += 0.0014 * speed;
+            ringDust.rotation.y += 0.0032 * speed;
+            ringMesh1.rotation.z -= 0.0008 * speed;
+            stars.rotation.y += 0.00018 * (cosmicSpin ? 1 : 0.2);
+
+            moonAngle += 0.008 * speed;
+            moon.position.set(Math.cos(moonAngle) * 5.8, Math.sin(moonAngle * 1.3) * 0.5, Math.sin(moonAngle) * 5.8);
+            moon.rotation.y += 0.015;
+
+            const targetX = document.body.classList.contains("zen-mode") ? 0 : (window.innerWidth < 1024 ? 0.4 : 2.1);
+            planetGroup.position.x += (targetX - planetGroup.position.x) * 0.04;
+
+            camera.position.x += (mx - camera.position.x) * 0.03;
+            camera.position.y += (1.4 - my - camera.position.y) * 0.03;
+            camera.lookAt(planetGroup.position.x * 0.35, -0.2, -1.5);
+
+            ringMat1.opacity = ringHyperMode ? 0.58 : 0.32;
+            ringMat2.opacity = ringHyperMode ? 0.42 : 0.21;
+            dustMat.size = ringHyperMode ? 0.085 : 0.055;
+
+            renderer.render(scene, camera);
+          }
+          animate();
+
+          cosmosCtx = {
+            updateTheme(theme) {
+              coreMat.color.setHex(theme.planetCore);
+              wireMat.color.setHex(theme.planetWire);
+              haloMat.color.setHex(theme.halo);
+              ringMat1.color.setHex(theme.ringInner);
+              ringMat2.color.setHex(theme.ringOuter);
+              moonMat.color.setHex(theme.ringInner);
+
+              const ci = new THREE.Color(theme.ringInner);
+              const co = new THREE.Color(theme.ringOuter);
+              const colAttr = dustGeo.getAttribute("color");
+              for (let i = 0; i < dustCount; i++) {
+                const mix = (i % 100) / 100;
+                const c = ci.clone().lerp(co, mix);
+                colAttr.setXYZ(i, c.r, c.g, c.b);
+              }
+              colAttr.needsUpdate = true;
+            }
+          };
+          return;
+        } catch (err) {
+          // Fallback to 2D canvas below
+        }
+      }
+
+      // Simple Canvas2D cosmic fallback
+      const ctx = canvas.getContext("2d");
+      const stars = Array.from({ length: 180 }, () => ({
+        x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.3, a: Math.random()
+      }));
+      function draw2D() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const t = THEMES[currentTheme];
+        stars.forEach(s => {
+          ctx.fillStyle = `rgba(255,255,255,${0.35 + Math.sin(Date.now() * 0.002 + s.a * 10) * 0.35})`;
+          ctx.beginPath();
+          ctx.arc(s.x * canvas.width, s.y * canvas.height, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        const cx = canvas.width * 0.68, cy = canvas.height * 0.48, rad = Math.min(canvas.width, canvas.height) * 0.16;
+        ctx.strokeStyle = t.accent1;
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rad * 2.1, rad * 0.55, -0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 0.8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fillStyle = "#0b0f2a";
+        ctx.fill();
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(draw2D);
+      }
+      draw2D();
+    }
+
+    // =========================================================================
+    // 2. CURATED SCRIPT LIBRARY
+    // =========================================================================
+    const PRESETS = [
+      {
+        id: "py_orbit",
+        lang: "python",
+        name: "Tính Quỹ Đạo Vũ Trụ",
+        file: "cosmic_orbit.py",
+        desc: "Mô phỏng lực hấp dẫn & vận tốc quỹ đạo",
+        code: `import math
+
+# Hằng số hấp dẫn vũ trụ (m^3 kg^-1 s^-2)
+G = 6.67430e-11
+
+class Planet:
+    """Biểu diễn một hành tinh trong hệ sao."""
+    def __init__(self, name: str, mass_kg: float, radius_m: float):
+        self.name = name
+        self.mass_kg = mass_kg
+        self.radius_m = radius_m
+
+    def orbital_velocity(self, altitude_m: float) -> float:
+        r = self.radius_m + altitude_m
+        if r <= 0:
+            raise ValueError("Bán kính quỹ đạo phải lớn hơn 0")
+        return math.sqrt(G * self.mass_kg / r)
+
+    def escape_velocity(self) -> float:
+        return math.sqrt(2 * G * self.mass_kg / self.radius_m)
+
+def simulate():
+    earth = Planet("Trái Đất", 5.972e24, 6.371e6)
+    v_orb = earth.orbital_velocity(408_000)
+    v_esc = earth.escape_velocity()
+    print(f"Vận tốc ISS: {v_orb/1000:.2f} km/s")
+    print(f"Vận tốc thoát ly: {v_esc/1000:.2f} km/s")
+
+if __name__ == "__main__":
+    simulate()`
+      },
+      {
+        id: "py_quicksort",
+        lang: "python",
+        name: "QuickSort Siêu Tốc",
+        file: "quicksort.py",
+        desc: "Thuật toán sắp xếp chia để trị sạch đẹp",
+        code: `def quick_sort(arr: list) -> list:
+    """Sắp xếp mảng tăng dần bằng QuickSort."""
+    if len(arr) <= 1:
+        return arr
+    pivot = arr[len(arr) // 2]
+    left = [x for x in arr if x < pivot]
+    middle = [x for x in arr if x == pivot]
+    right = [x for x in arr if x > pivot]
+    return quick_sort(left) + middle + quick_sort(right)
+
+data = [42, 7, 19, 88, 3, 25, 19, 64]
+result = quick_sort(data)
+print("Trước:", data)
+print("Sau:  ", result)`
+      },
+      {
+        id: "py_buggy",
+        lang: "python",
+        name: "Code Lỗi Mẫu (Test Dò Lỗi)",
+        file: "buggy_test.py",
+        desc: "Chứa lỗi cú pháp, ngoặc & bảo mật để thử máy dò",
+        code: `def tinh_tong(items=[])
+    total = 0
+    for x in items
+        total += x
+    try:
+        user_code = "1 + 2"
+        ket_qua = eval(user_code)
+    except:
+        pass
+    print "Tong la:", total
+    return (total + 10`
+      },
+      {
+        id: "lua_buff",
+        lang: "lua",
+        name: "Module Buff / Stamina (Luau)",
+        file: "BuffSystem.luau",
+        desc: "Hệ thống buff chỉ số sạch đẹp, chuẩn Luau",
+        code: `--!strict
+-- Module quản lý Stamina & Buff tốc độ cho nhân vật
+local BuffSystem = {}
+BuffSystem.__index = BuffSystem
+
+export type BuffData = {
+    Name: string,
+    Multiplier: number,
+    Duration: number,
+}
+
+function BuffSystem.new(baseSpeed: number)
+    local self = setmetatable({}, BuffSystem)
+    self.BaseSpeed = baseSpeed
+    self.ActiveBuffs = {} :: { [string]: BuffData }
+    return self
+end
+
+function BuffSystem:ApplyBuff(buff: BuffData)
+    self.ActiveBuffs[buff.Name] = buff
+    task.delay(buff.Duration, function()
+        self.ActiveBuffs[buff.Name] = nil
+    end)
+end
+
+function BuffSystem:GetCurrentSpeed(): number
+    local total = self.BaseSpeed
+    for _, buff in pairs(self.ActiveBuffs) do
+        total *= buff.Multiplier
+    end
+    return total
+end
+
+return BuffSystem`
+      },
+      {
+        id: "lua_tween",
+        lang: "lua",
+        name: "Hiệu Ứng Hành Tinh Quay",
+        file: "OrbitEffect.lua",
+        desc: "Xoay vật thể quanh tâm bằng RunService",
+        code: `local RunService = game:GetService("RunService")
+
+-- Tạo quỹ đạo xoay tròn mượt mà cho một cụm hạt
+local function startOrbit(centerPos: Vector3, radius: number, speed: number)
+    local angle = 0
+    local connection
+
+    connection = RunService.Heartbeat:Connect(function(dt: number)
+        angle += speed * dt
+        local x = math.cos(angle) * radius
+        local z = math.sin(angle) * radius
+        local targetPos = centerPos + Vector3.new(x, 0, z)
+        -- Cập nhật vị trí object ở đây
+        if angle > math.pi * 20 then
+            connection:Disconnect()
+        end
+    end)
+
+    return connection
+end
+
+task.wait(0.2)
+startOrbit(Vector3.new(0, 10, 0), 12, 2.5)`
+      },
+      {
+        id: "lua_buggy",
+        lang: "lua",
+        name: "Lua Lỗi Mẫu (Test Dò Lỗi)",
+        file: "broken.lua",
+        desc: "Thiếu end, dùng = trong if, wait() cũ",
+        code: `local power = 100
+if power = 100 then
+    wait(1)
+    print("Full energy"
+    for i = 1, 10 do
+        power = power - i
+    -- Quên end cho if và for!`
+      },
+      {
+        id: "js_cosmos",
+        lang: "javascript",
+        name: "Mô Phỏng Bầu Trời Sao (JS)",
+        file: "stars.js",
+        desc: "Chạy thật trực tiếp trong Console!",
+        code: `// Tạo 5 ngôi sao ngẫu nhiên và tính khoảng cách gần nhất
+function createStars(count) {
+  const stars = [];
+  for (let i = 0; i < count; i++) {
+    stars.push({
+      name: "HD-" + (1000 + i * 37),
+      x: Number((Math.random() * 100).toFixed(1)),
+      y: Number((Math.random() * 100).toFixed(1)),
+      brightness: Number((Math.random() * 5).toFixed(2))
+    });
+  }
+  return stars;
+}
+
+const galaxy = createStars(5);
+console.log("Danh sách sao vừa sinh:");
+galaxy.forEach(s => {
+  console.log(\`★ \${s.name} tại (\${s.x}, \${s.y}) • Độ sáng: \${s.brightness}\`);
+});
+
+const brightest = galaxy.reduce((a, b) => (a.brightness > b.brightness ? a : b));
+console.log("Ngôi sao sáng nhất:", brightest.name, "->", brightest.brightness);`
+      },
+      {
+        id: "html_card",
+        lang: "html",
+        name: "Thẻ Vũ Trụ Glassmorphism",
+        file: "cosmic_card.html",
+        desc: "Xem trước trực tiếp HTML/CSS ngay bên dưới",
+        code: `<!DOCTYPE html>
+<html lang="vi">
+<head>
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: linear-gradient(135deg,#ffc9e4,#d9c5ff,#bdeaff);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  font-family: Arial, sans-serif;
-  overflow-x: hidden;
-  text-align: center;
-}
-
-h1 {
-  color: #ff3994;
-  font-size: 35px;
-  text-shadow: 2px 3px white;
-  animation: bounce 1s infinite;
-}
-
-.video {
-  width: 340px;
-  max-width: 90vw;
-  height: 480px;
-  border: 7px solid white;
-  border-radius: 25px;
-  overflow: hidden;
-  box-shadow: 0 10px 35px #ff69b477;
-  background: white;
-}
-
-iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
-}
-
-p {
-  color: #ff3994;
-  font-size: 22px;
-  font-weight: bold;
-}
-
-@keyframes bounce {
-  0%,100% { transform: translateY(0); }
-  50% { transform: translateY(-12px); }
-}
-
-.heart {
-  position: fixed;
-  font-size: 25px;
-  animation: float 4s linear infinite;
-}
-
-@keyframes float {
-  from { transform: translateY(100vh); }
-  to { transform: translateY(-100vh); }
-}
+  body {
+    margin: 0; height: 100vh; display: grid; place-items: center;
+    background: radial-gradient(circle at 30% 20%, #3b0764, #050510 70%);
+    font-family: sans-serif; color: #fff;
+  }
+  .card {
+    padding: 24px 32px; border-radius: 18px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(56,189,248,0.45);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 0 35px rgba(168,85,247,0.35);
+    text-align: center;
+  }
+  h2 { margin: 0 0 8px; color: #38bdf8; }
+  p { margin: 0; color: #cbd5e1; font-size: 14px; }
 </style>
 </head>
-
 <body>
+  <div class="card">
+    <h2>🪐 Xin chào Vũ Trụ!</h2>
+    <p>Bạn đang xem HTML/CSS trực tiếp trong Aetheria Code.</p>
+  </div>
+</body>
+</html>`
+      },
+      {
+        id: "cpp_sieve",
+        lang: "cpp",
+        name: "Sàng Số Nguyên Tố (C++)",
+        file: "sieve.cpp",
+        desc: "Thuật toán Eratosthenes hiệu năng cao",
+        code: `#include <iostream>
+#include <vector>
 
-<h1>🐱 CHIPI CHIPI CHAPA CHAPA 🎶</h1>
+// Tìm tất cả số nguyên tố <= n
+std::vector<int> sieveOfEratosthenes(int n) {
+    std::vector<bool> isPrime(n + 1, true);
+    std::vector<int> primes;
+    if (n >= 0) isPrime[0] = false;
+    if (n >= 1) isPrime[1] = false;
 
-<div class="video">
-  <iframe
-    src="https://www.tiktok.com/embed/v2/7309899131789626657"
-    allow="autoplay; encrypted-media"
-    allowfullscreen>
-  </iframe>
-</div>
+    for (int i = 2; i * i <= n; ++i) {
+        if (isPrime[i]) {
+            for (int j = i * i; j <= n; j += i) {
+                isPrime[j] = false;
+            }
+        }
+    }
+    for (int i = 2; i <= n; ++i) {
+        if (isPrime[i]) primes.push_back(i);
+    }
+    return primes;
+}
 
-<p>💗 DUBI DUBI DABA DABA 💗</p>
+int main() {
+    auto list = sieveOfEratosthenes(50);
+    for (int p : list) {
+        std::cout << p << " ";
+    }
+    return 0;
+}`
+      },
+      {
+        id: "sql_rank",
+        lang: "sql",
+        name: "Xếp Hạng Top 10 (SQL)",
+        file: "leaderboard.sql",
+        desc: "Truy vấn cửa sổ RANK() an toàn, rõ ràng",
+        code: `-- Lấy Top 10 lập trình viên điểm cao nhất theo ngôn ngữ
+SELECT
+    username,
+    language,
+    power_score,
+    RANK() OVER (PARTITION BY language ORDER BY power_score DESC) AS rank_pos
+FROM cosmic_leaderboard
+WHERE updated_at >= CURRENT_DATE - INTERVAL '30 days'
+ORDER BY power_score DESC
+LIMIT 10;`
+      },
+      {
+        id: "json_planet",
+        lang: "json",
+        name: "Cấu Hình Hành Tinh (JSON)",
+        file: "planet_config.json",
+        desc: "Kiểm tra & làm đẹp JSON tức thì",
+        code: `{
+  "planet": "Aetheria-IX",
+  "galaxy": "Andromeda Sector 7",
+  "rings": {
+    "enabled": true,
+    "layers": 2,
+    "particles": 2400,
+    "colors": ["#38bdf8", "#a855f7", "#f472b6"]
+  },
+  "atmosphere": {
+    "oxygenPercent": 21.4,
+    "gravityG": 0.92
+  }
+}`
+      }
+    ];
 
-<div class="heart" style="left:10%">💖</div>
-<div class="heart" style="left:30%">💕</div>
-<div class="heart" style="left:70%">💗</div>
-<div class="heart" style="left:90%">💞</div>
+    // =========================================================================
+    // 3. STATE & STORAGE (Safe try/catch localStorage)
+    // =========================================================================
+    let state = {
+      lang: "python",
+      fileName: "cosmic_orbit.py",
+      vault: [],
+      xp: 15,
+      selectedStat: 0,
+      lastDiagnostics: [],
+      lastMetrics: null,
+      quickFilter: "all"
+    };
 
+    try {
+      const savedVault = localStorage.getItem("aetheria_vault_v1");
+      if (savedVault) state.vault = JSON.parse(savedVault) || [];
+      const savedXp = localStorage.getItem("aetheria_xp_v1");
+      if (savedXp) state.xp = Number(savedXp) || 15;
+    } catch (e) {}
+
+    function saveStorage() {
+      try {
+        localStorage.setItem("aetheria_vault_v1", JSON.stringify(state.vault));
+        localStorage.setItem("aetheria_xp_v1", String(state.xp));
+      } catch (e) {}
+    }
+
+    function addXP(amount, reason) {
+      state.xp += amount;
+      const lvl = Math.floor(state.xp / 100) + 1;
+      const pct = state.xp % 100;
+      const elLvl = document.getElementById("hud-level");
+      const elBar = document.getElementById("hud-xp-bar");
+      const elTxt = document.getElementById("hud-xp-text");
+      if (elLvl) elLvl.textContent = `Lv.${lvl}`;
+      if (elBar) elBar.style.width = `${Math.max(4, pct)}%`;
+      if (elTxt) elTxt.textContent = `${state.xp} XP`;
+      saveStorage();
+      if (reason) showToast(`+${amount} XP • ${reason}`, "ok");
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO AMBIENT SOUND (Zero external files)
+    // =========================================================================
+    let audioCtx = null;
+    let droneGain = null;
+    let soundOn = false;
+
+    function toggleAudio() {
+      const icon = document.getElementById("icon-audio");
+      if (!soundOn) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          droneGain = audioCtx.createGain();
+          osc1.type = "sine";
+          osc1.frequency.value = 65.41; // C2
+          osc2.type = "triangle";
+          osc2.frequency.value = 98.0; // G2
+          filter.type = "lowpass";
+          filter.frequency.value = 260;
+          droneGain.gain.value = 0.04;
+          osc1.connect(filter);
+          osc2.connect(filter);
+          filter.connect(droneGain);
+          droneGain.connect(audioCtx.destination);
+          osc1.start();
+          osc2.start();
+          soundOn = true;
+          if (icon) icon.setAttribute("data-lucide", "volume-2");
+          if (typeof lucide !== "undefined") lucide.createIcons();
+          showToast("Đã bật âm thanh không gian vũ trụ", "info");
+        } catch (e) {
+          showToast("Trình duyệt chưa hỗ trợ Web Audio", "warn");
+        }
+      } else {
+        if (droneGain) droneGain.gain.value = 0.0;
+        soundOn = false;
+        if (icon) icon.setAttribute("data-lucide", "volume-x");
+        if (typeof lucide !== "undefined") lucide.createIcons();
+        showToast("Đã tắt âm thanh", "info");
+      }
+    }
+
+    function playChime(freq = 520) {
+      if (!soundOn || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.26);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. DIAGNOSTICS ENGINE (Real-time Bug Detection Across Languages)
+    // =========================================================================
+    function analyzeCode(code, lang) {
+      const lines = code.split("\n");
+      const diags = [];
+      const addDiag = (line, col, severity, title, tip, fixable = false) => {
+        diags.push({
+          line: Math.max(1, Math.min(lines.length, line)),
+          col: col || 1,
+          severity, // "error" | "warn" | "info"
+          title,
+          tip,
+          fixable
+        });
+      };
+
+      // A. Bracket matching (skipped for strings/comments roughly)
+      if (lang !== "html") {
+        const stack = [];
+        const pairs = { "(": ")", "[": "]", "{": "}" };
+        const closeMap = { ")": "(", "]": "[", "}": "{" };
+        for (let r = 0; r < lines.length; r++) {
+          const line = lines[r];
+          let inStr = null;
+          for (let c = 0; c < line.length; c++) {
+            const ch = line[c];
+            const prev = c > 0 ? line[c - 1] : "";
+            const next = c + 1 < line.length ? line[c + 1] : "";
+            // Comments
+            if (!inStr) {
+              if ((lang === "python" && ch === "#") ||
+                  (lang === "lua" && ch === "-" && next === "-") ||
+                  (lang === "sql" && ch === "-" && next === "-") ||
+                  ((lang === "javascript" || lang === "cpp") && ch === "/" && next === "/")) {
+                break;
+              }
+            }
+            if ((ch === '"' || ch === "'" || (lang === "javascript" && ch === "`")) && prev !== "\\") {
+              if (inStr === ch) inStr = null;
+              else if (!inStr) inStr = ch;
+              continue;
+            }
+            if (inStr) continue;
+            if (pairs[ch]) stack.push({ ch, line: r + 1, col: c + 1 });
+            else if (closeMap[ch]) {
+              if (stack.length === 0) {
+                addDiag(r + 1, c + 1, "error", `Dư dấu ngoặc đóng '${ch}'`, `Xóa dấu '${ch}' dư hoặc thêm ngoặc mở tương ứng.`);
+              } else {
+                const top = stack.pop();
+                if (pairs[top.ch] !== ch) {
+                  addDiag(r + 1, c + 1, "error", `Lệch cặp ngoặc '${top.ch}' (dòng ${top.line}) với '${ch}'`, `Sửa '${ch}' thành '${pairs[top.ch]}' hoặc kiểm tra lại thứ tự lồng ngoặc.`);
+                }
+              }
+            }
+          }
+          if (inStr && inStr !== "`") {
+            addDiag(r + 1, line.length, "error", `Chuỗi (${inStr}) chưa đóng dấu nháy`, `Thêm dấu ${inStr} ở cuối chuỗi trên dòng ${r + 1}.`, true);
+          }
+        }
+        stack.forEach(item => {
+          addDiag(item.line, item.col, "error", `Thiếu ngoặc đóng cho '${item.ch}'`, `Thêm '${pairs[item.ch]}' để đóng cặp ngoặc mở ở dòng ${item.line}.`);
+        });
+      }
+
+      // B. Language-specific real checks
+      if (lang === "json") {
+        try {
+          if (code.trim().length > 0) JSON.parse(code);
+        } catch (err) {
+          const msg = err.message || "Cú pháp JSON không hợp lệ";
+          let lineNum = 1;
+          const posMatch = msg.match(/position\s+(\d+)/i);
+          if (posMatch) {
+            const pos = Number(posMatch[1]);
+            lineNum = code.slice(0, pos).split("\n").length;
+          }
+          addDiag(lineNum, 1, "error", `Lỗi JSON: ${msg}`, "Kiểm tra dấu phẩy thừa ở cuối, dấu nháy kép cho key và cặp ngoặc {}.", true);
+        }
+        lines.forEach((l, i) => {
+          if (/,\s*[}\]]/.test(l)) {
+            addDiag(i + 1, 1, "error", "Dấu phẩy thừa trước } hoặc ]", "JSON chuẩn không cho phép dấu phẩy ở phần tử cuối.", true);
+          }
+        });
+      }
+
+      if (lang === "javascript") {
+        try {
+          if (code.trim().length > 0) {
+            new Function(code);
+          }
+        } catch (err) {
+          let lineNum = 1;
+          const m = (err.stack || "").match(/<anonymous>:(\d+):(\d+)/);
+          if (m) lineNum = Math.max(1, Number(m[1]) - 2);
+          addDiag(lineNum, 1, "error", `Lỗi cú pháp JS: ${err.message}`, "Kiểm tra dấu ngoặc, chấm phẩy hoặc tên biến/hàm.");
+        }
+        lines.forEach((l, i) => {
+          const trimmed = l.trim();
+          if (trimmed.startsWith("//")) return;
+          if (/\bvar\s+/.test(l)) addDiag(i + 1, 1, "warn", "Dùng 'var' cũ", "Nên thay bằng 'let' hoặc 'const' để tránh lỗi scope.", true);
+          if (/[^=!]==[^=]/.test(l)) addDiag(i + 1, 1, "warn", "So sánh lỏng '=='", "Nên dùng '===' để so sánh chính xác cả kiểu dữ liệu.", true);
+          if (/\beval\s*\(/.test(l)) addDiag(i + 1, 1, "error", "Rủi ro bảo mật: eval()", "Tránh dùng eval() vì có thể bị chèn mã độc (XSS/Code Injection).");
+          if (/\.innerHTML\s*=/.test(l)) addDiag(i + 1, 1, "warn", "Cảnh báo XSS: innerHTML", "Nên dùng textContent hoặc lọc dữ liệu trước khi gán innerHTML.");
+          if (/catch\s*\([^)]*\)\s*\{\s*\}/.test(l)) addDiag(i + 1, 1, "warn", "Khối catch rỗng", "Nên log lỗi hoặc xử lý fallback thay vì nuốt lỗi.");
+        });
+      }
+
+      if (lang === "python") {
+        let hasTab = false, hasSpace = false;
+        lines.forEach((l, i) => {
+          if (l.startsWith("\t")) hasTab = true;
+          if (/^ {2,}/.test(l)) hasSpace = true;
+          const trimmed = l.trim();
+          if (!trimmed || trimmed.startsWith("#")) return;
+
+          if (/^(def|class|if|elif|else|for|while|try|except|finally|with)\b/.test(trimmed) && !trimmed.endsWith(":") && !trimmed.includes("#")) {
+            addDiag(i + 1, trimmed.length, "error", "Thiếu dấu hai chấm ':' ở cuối dòng", "Python bắt buộc phải có ':' sau câu lệnh khối (def, if, for, while...).", true);
+          }
+          if (/^print\s+["']/.test(trimmed)) {
+            addDiag(i + 1, 1, "error", "Cú pháp print kiểu Python 2", "Trong Python 3 cần bọc trong ngoặc: print(\"...\").", true);
+          }
+          if (/def\s+\w+\s*\([^)]*=\s*(\[\]|\{\})/.test(trimmed)) {
+            addDiag(i + 1, 1, "warn", "Tham số mặc định là list/dict rỗng", "Nên đặt mặc định là None rồi khởi tạo bên trong hàm.");
+          }
+          if (/^except\s*:/.test(trimmed)) {
+            addDiag(i + 1, 1, "warn", "Bắt lỗi quá chung (bare except)", "Nên chỉ định rõ loại lỗi, ví dụ: except ValueError as e:");
+          }
+          if (/\b(eval|exec)\s*\(/.test(trimmed)) {
+            addDiag(i + 1, 1, "error", "Rủi ro bảo mật: eval()/exec()", "Tránh thực thi chuỗi tùy ý; dùng ast.literal_eval nếu cần parse dữ liệu.");
+          }
+        });
+        if (hasTab && hasSpace) {
+          addDiag(1, 1, "error", "Trộn lẫn Tab và Space thụt lề", "Python sẽ báo TabError. Hãy thống nhất dùng 4 dấu cách.");
+        }
+      }
+
+      if (lang === "lua") {
+        let openBlocks = 0;
+        let lastOpenLine = 1;
+        lines.forEach((l, i) => {
+          const clean = l.replace(/--.*$/, "").trim();
+          if (!clean) return;
+          if (/\bif\s+[^~=<>]*=[^=].*\bthen\b/.test(clean)) {
+            addDiag(i + 1, 1, "error", "Dùng phép gán '=' trong lệnh if", "Trong Lua phải dùng '==' để so sánh bằng trong if.", true);
+          }
+          if (/\bwait\s*\(/.test(clean) && !/task\.wait\s*\(/.test(clean)) {
+            addDiag(i + 1, 1, "warn", "Hàm wait() đã cũ", "Trong Luau/Roblox nên dùng task.wait() để chính xác và mượt hơn.", true);
+          }
+          if (/\bloadstring\s*\(/.test(clean)) {
+            addDiag(i + 1, 1, "warn", "Cảnh báo bảo mật: loadstring()", "Chỉ chạy mã từ nguồn tin cậy; dễ gặp rủi ro bảo mật.");
+          }
+          // Count blocks
+          const opens = (clean.match(/\b(function|if|do|repeat)\b/g) || []).length;
+          // Note: "for ... do" and "while ... do" contain "do", so we don't double-count for/while separately
+          const closes = (clean.match(/\b(end|until)\b/g) || []).length;
+          const elseifCount = (clean.match(/\belseif\b/g) || []).length;
+          const delta = opens - elseifCount - closes;
+          if (opens > closes) lastOpenLine = i + 1;
+          openBlocks += delta;
+        });
+        if (openBlocks > 0) {
+          addDiag(lastOpenLine, 1, "error", `Thiếu ${openBlocks} từ khóa 'end' (hoặc 'until')`, "Mỗi function/if/for/while cần đúng một từ khóa 'end' tương ứng.");
+        } else if (openBlocks < 0) {
+          addDiag(lines.length, 1, "error", `Dư ${Math.abs(openBlocks)} từ khóa 'end'`, "Kiểm tra lại các cặp khối lệnh để xóa 'end' dư.");
+        }
+      }
+
+      if (lang === "cpp") {
+        lines.forEach((l, i) => {
+          const clean = l.replace(/\/\/.*$/, "").trim();
+          if (!clean) return;
+          if (/\b(gets|strcpy|sprintf)\s*\(/.test(clean)) {
+            addDiag(i + 1, 1, "error", "Hàm không an toàn (tràn bộ đệm)", "Nên dùng fgets, std::string hoặc snprintf thay thế.");
+          }
+          if (/using\s+namespace\s+std\s*;/.test(clean)) {
+            addDiag(i + 1, 1, "info", "Khuyến nghị tránh 'using namespace std;'", "Trong dự án lớn nên ghi rõ std:: để tránh xung đột tên.");
+          }
+          if (clean.length > 0 && !clean.startsWith("#") && !clean.endsWith(";") && !clean.endsWith("{") && !clean.endsWith("}") && !clean.endsWith(",") && !clean.endsWith(":")) {
+            if (/^(return|int|double|float|std::cout|auto|char|bool)\b/.test(clean) && !clean.includes("(")) {
+              addDiag(i + 1, clean.length, "warn", "Có thể thiếu dấu chấm phẩy ';'", "Thêm ';' vào cuối câu lệnh C++.", true);
+            }
+          }
+        });
+      }
+
+      if (lang === "sql") {
+        const upper = code.toUpperCase();
+        if (/\bSELECT\s+\*/.test(upper)) {
+          addDiag(1, 1, "warn", "Đang dùng SELECT *", "Nên chỉ định rõ tên cột để truy vấn nhanh và ổn định hơn.");
+        }
+        if (/\b(DELETE\s+FROM|UPDATE\s+\w+\s+SET)\b/.test(upper) && !/\bWHERE\b/.test(upper)) {
+          addDiag(1, 1, "error", "Nguy hiểm: DELETE/UPDATE thiếu WHERE!", "Sẽ tác động lên TOÀN BỘ dữ liệu trong bảng. Hãy thêm điều kiện WHERE.");
+        }
+      }
+
+      if (lang === "html") {
+        if (/<img\b(?![^>]*\balt=)[^>]*>/i.test(code)) {
+          addDiag(1, 1, "warn", "Thẻ <img> thiếu thuộc tính alt", "Thêm alt=\"mô tả\" giúp tối ưu khả năng truy cập và SEO.");
+        }
+        if (!/<!DOCTYPE\s+html>/i.test(code) && code.trim().length > 20) {
+          addDiag(1, 1, "info", "Thiếu <!DOCTYPE html>", "Nên thêm ở đầu file để trình duyệt render chuẩn nhất.");
+        }
+      }
+
+      // Compute Hexagonal Power Stats (0-100)
+      const nonEmptyLines = lines.filter(l => l.trim().length > 0);
+      const commentLines = lines.filter(l => /^\s*(#|\/\/|--|\/\*|\*|<!--)/.test(l)).length;
+      const funcMatches = code.match(/\b(def |class |function |export type |std::vector|SELECT )/g) || [];
+      const loopNest = (code.match(/\b(for|while|repeat)\b/g) || []).length;
+      const longLines = lines.filter(l => l.length > 100).length;
+      const errCount = diags.filter(d => d.severity === "error").length;
+      const warnCount = diags.filter(d => d.severity === "warn").length;
+      const hasErrorHandling = /\b(try|except|catch|pcall|xpcall|raise|throw|if\s+.*\b(<=|==|nil|null))\b/.test(code);
+
+      const clamp = v => Math.max(12, Math.min(100, Math.round(v)));
+
+      const syntaxScore = clamp(100 - errCount * 22 - warnCount * 5);
+      const perfScore = clamp(92 - Math.max(0, loopNest - 2) * 9 - (code.includes("SELECT *") ? 18 : 0) - (code.includes("wait(") && !code.includes("task.wait(") ? 10 : 0));
+      const secScore = clamp(98 - diags.filter(d => /bảo mật|XSS|an toàn|Nguy hiểm|eval|loadstring/.test(d.title)).length * 28);
+      const commentRatio = nonEmptyLines.length ? commentLines / nonEmptyLines.length : 0;
+      const readScore = clamp(78 + Math.min(20, commentRatio * 90) - longLines * 6 - (errCount > 0 ? 8 : 0));
+      const complexScore = clamp(88 - Math.max(0, nonEmptyLines.length - 45) * 0.6 - Math.max(0, loopNest - 3) * 7 + (funcMatches.length >= 2 ? 10 : 0));
+      const powerScore = clamp(55 + Math.min(30, funcMatches.length * 9) + (hasErrorHandling ? 14 : 0) + (nonEmptyLines.length > 10 ? 8 : 0) - errCount * 12);
+
+      const stats = [
+        { key: "Cú pháp", full: "Cú pháp (Syntax)", val: syntaxScore, tip: syntaxScore >= 90 ? "Rất sạch! Không có lỗi cú pháp nghiêm trọng." : "Hãy sửa các lỗi màu đỏ trong bảng Dò Lỗi hoặc bấm Sửa nhanh." },
+        { key: "Hiệu năng", full: "Hiệu năng (Performance)", val: perfScore, tip: perfScore >= 85 ? "Tốt! Hạn chế vòng lặp dư và dùng API hiện đại." : "Giảm vòng lặp lồng nhau, tránh SELECT * và dùng task.wait() trong Luau." },
+        { key: "Bảo mật", full: "Bảo mật (Security)", val: secScore, tip: secScore >= 90 ? "An toàn! Không phát hiện mẫu mã độc hại phổ biến." : "Loại bỏ eval()/exec(), kiểm tra innerHTML và luôn thêm WHERE cho SQL." },
+        { key: "Dễ đọc", full: "Dễ đọc (Readability)", val: readScore, tip: readScore >= 85 ? "Cấu trúc sáng sủa, dễ bảo trì và chia sẻ." : "Thêm ghi chú ngắn gọn, giữ mỗi dòng dưới 100 ký tự và thụt lề đều." },
+        { key: "Tối ưu", full: "Tối ưu & Gọn (Clean)", val: complexScore, tip: complexScore >= 85 ? "Độ phức tạp cân đối, logic rõ ràng." : "Tách đoạn code dài thành các hàm nhỏ để dễ kiểm thử." },
+        { key: "Sức mạnh", full: "Sức mạnh (Power)", val: powerScore, tip: powerScore >= 85 ? "Code mạnh mẽ, có cấu trúc hàm/lớp và xử lý biên tốt!" : "Đóng gói logic vào hàm/class và thêm try/except/pcall để chống crash." }
+      ];
+
+      const avg = Math.round(stats.reduce((s, x) => s + x.val, 0) / stats.length);
+      let rank = "D";
+      if (avg >= 95 && errCount === 0) rank = "SSS";
+      else if (avg >= 90 && errCount === 0) rank = "SS";
+      else if (avg >= 84 && errCount === 0) rank = "S";
+      else if (avg >= 76) rank = "A";
+      else if (avg >= 66) rank = "B";
+      else if (avg >= 52) rank = "C";
+
+      const metrics = {
+        lines: lines.length,
+        chars: code.length,
+        funcs: funcMatches.length,
+        comments: commentLines,
+        errors: errCount,
+        warns: warnCount,
+        avg,
+        rank,
+        stats
+      };
+
+      return { diags, metrics };
+    }
+
+    // =========================================================================
+    // 6. HEXAGON RADAR RENDERER
+    // =========================================================================
+    function renderRadar() {
+      const m = state.lastMetrics;
+      if (!m) return;
+      const cx = 160, cy = 140, R = 92;
+      const t = THEMES[currentTheme];
+
+      const gridG = document.getElementById("radar-grid");
+      const ptsG = document.getElementById("radar-points");
+      const lblG = document.getElementById("radar-labels");
+      const poly = document.getElementById("radar-poly");
+      if (!gridG || !ptsG || !lblG || !poly) return;
+
+      const angleOf = i => (Math.PI * 2 * i) / 6 - Math.PI / 2;
+
+      // Grid rings
+      let gridHtml = "";
+      [0.25, 0.5, 0.75, 1.0].forEach(scale => {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const a = angleOf(i);
+          pts.push(`${(cx + Math.cos(a) * R * scale).toFixed(1)},${(cy + Math.sin(a) * R * scale).toFixed(1)}`);
+        }
+        gridHtml += `<polygon points="${pts.join(" ")}" fill="none" stroke="rgba(255,255,255,${scale === 1 ? 0.28 : 0.1})" stroke-width="1" />`;
+      });
+      for (let i = 0; i < 6; i++) {
+        const a = angleOf(i);
+        gridHtml += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * R).toFixed(1)}" y2="${(cy + Math.sin(a) * R).toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1" />`;
+      }
+      gridG.innerHTML = gridHtml;
+
+      // Data polygon & vertices
+      const polyPts = [];
+      let ptsHtml = "";
+      let lblHtml = "";
+      m.stats.forEach((st, i) => {
+        const a = angleOf(i);
+        const rr = R * (st.val / 100);
+        const px = cx + Math.cos(a) * rr;
+        const py = cy + Math.sin(a) * rr;
+        polyPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+        const isSel = state.selectedStat === i;
+        ptsHtml += `<circle class="radar-vertex" data-idx="${i}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${isSel ? 6.5 : 4.8}" fill="${isSel ? '#ffffff' : t.accent1}" stroke="${t.accent2}" stroke-width="2" />`;
+
+        const lx = cx + Math.cos(a) * (R + 28);
+        const ly = cy + Math.sin(a) * (R + 22);
+        lblHtml += `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="middle" fill="${isSel ? '#ffffff' : '#cbd5e1'}" font-size="11" font-weight="${isSel ? '700' : '500'}" style="cursor:pointer" data-idx="${i}">${st.key}</text>`;
+        lblHtml += `<text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" text-anchor="middle" fill="${t.accent1}" font-size="10.5" font-weight="700" font-family="monospace">${st.val}</text>`;
+      });
+
+      poly.setAttribute("points", polyPts.join(" "));
+      ptsG.innerHTML = ptsHtml;
+      lblG.innerHTML = lblHtml;
+
+      // Click handlers on vertices and labels
+      ptsG.querySelectorAll("[data-idx]").forEach(el => {
+        el.addEventListener("click", () => {
+          state.selectedStat = Number(el.dataset.idx);
+          renderRadar();
+          updateTipBox();
+        });
+      });
+      lblG.querySelectorAll("[data-idx]").forEach(el => {
+        el.addEventListener("click", () => {
+          state.selectedStat = Number(el.dataset.idx);
+          renderRadar();
+          updateTipBox();
+        });
+      });
+
+      // Overall Score & Rank
+      document.getElementById("overall-score").textContent = m.avg;
+      document.getElementById("overall-rank").textContent = m.rank;
+
+      // Stat Bars
+      const barsEl = document.getElementById("stat-bars");
+      if (barsEl) {
+        barsEl.innerHTML = m.stats.map((st, idx) => `
+          <button data-statbar="${idx}" class="text-left rounded-lg px-2 py-1 bg-white/5 hover:bg-white/10 border ${state.selectedStat === idx ? 'border-sky-400/60' : 'border-white/5'} transition">
+            <div class="flex justify-between mb-0.5">
+              <span class="text-slate-300">${st.key}</span>
+              <span class="mono font-bold text-slate-100">${st.val}</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full" style="width:${st.val}%; background: linear-gradient(90deg, ${t.accent2}, ${t.accent1});"></div>
+            </div>
+          </button>
+        `).join("");
+        barsEl.querySelectorAll("[data-statbar]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.selectedStat = Number(btn.dataset.statbar);
+            renderRadar();
+            updateTipBox();
+          });
+        });
+      }
+      updateTipBox();
+    }
+
+    function updateTipBox() {
+      const m = state.lastMetrics;
+      if (!m) return;
+      const st = m.stats[state.selectedStat] || m.stats[0];
+      document.getElementById("stat-tip-title").textContent = `${st.full} — ${st.val}/100`;
+      document.getElementById("stat-tip-text").textContent = st.tip;
+    }
+
+    // =========================================================================
+    // 7. EDITOR UI, GUTTER, DIAGNOSTICS & OUTLINE
+    // =========================================================================
+    const editor = document.getElementById("code-editor");
+    const gutter = document.getElementById("editor-gutter");
+
+    function updateGutterAndRefresh() {
+      const code = editor.value;
+      const { diags, metrics } = analyzeCode(code, state.lang);
+      state.lastDiagnostics = diags;
+      state.lastMetrics = metrics;
+
+      // Update gutter
+      const lineMap = {};
+      diags.forEach(d => {
+        if (!lineMap[d.line] || d.severity === "error") lineMap[d.line] = d.severity;
+      });
+      const totalLines = code.split("\n").length;
+      const activeLine = editor.value.slice(0, editor.selectionStart || 0).split("\n").length;
+      let gHtml = "";
+      for (let i = 1; i <= totalLines; i++) {
+        const sev = lineMap[i];
+        const cls = sev === "error" ? "has-error" : (sev === "warn" ? "has-warn" : (i === activeLine ? "active-line" : ""));
+        const dot = sev === "error" ? `<span class="gutter-dot bg-rose-400"></span>` : (sev === "warn" ? `<span class="gutter-dot bg-amber-400"></span>` : "");
+        gHtml += `<div class="gutter-line ${cls}">${dot}<span>${i}</span></div>`;
+      }
+      gutter.innerHTML = gHtml;
+
+      // Metrics strip
+      document.getElementById("m-lines").textContent = metrics.lines;
+      document.getElementById("m-chars").textContent = metrics.chars;
+      document.getElementById("m-funcs").textContent = metrics.funcs;
+      document.getElementById("m-comments").textContent = metrics.comments;
+      document.getElementById("m-errors").textContent = metrics.errors;
+      document.getElementById("m-warns").textContent = metrics.warns;
+
+      // Status pill
+      const pill = document.getElementById("status-pill");
+      const dbadge = document.getElementById("diag-badge");
+      if (metrics.errors > 0) {
+        pill.className = "px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/35 font-medium";
+        pill.textContent = `${metrics.errors} lỗi cần sửa`;
+        dbadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/35";
+        dbadge.textContent = `${metrics.errors} lỗi • ${metrics.warns} cảnh báo`;
+      } else if (metrics.warns > 0) {
+        pill.className = "px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35 font-medium";
+        pill.textContent = `${metrics.warns} cảnh báo nhẹ`;
+        dbadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/35";
+        dbadge.textContent = `0 lỗi • ${metrics.warns} cảnh báo`;
+      } else {
+        pill.className = "px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-medium";
+        pill.textContent = "Sạch bóng lỗi ✨";
+        dbadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30";
+        dbadge.textContent = "0 lỗi • Hoàn hảo";
+      }
+
+      // Render Diagnostics list
+      const dList = document.getElementById("diag-list");
+      if (diags.length === 0) {
+        dList.innerHTML = `<div class="rounded-xl bg-emerald-500/10 border border-emerald-400/25 p-3 text-xs text-emerald-200 flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span>Không phát hiện lỗi cú pháp hay cảnh báo bảo mật nào. Code của bạn đang ở trạng thái rất tốt!</span>
+        </div>`;
+      } else {
+        dList.innerHTML = diags.map(d => {
+          const border = d.severity === "error" ? "border-rose-400/40 bg-rose-500/10" : (d.severity === "warn" ? "border-amber-400/35 bg-amber-500/10" : "border-sky-400/30 bg-sky-500/10");
+          const color = d.severity === "error" ? "text-rose-300" : (d.severity === "warn" ? "text-amber-300" : "text-sky-300");
+          const icon = d.severity === "error" ? "x-circle" : (d.severity === "warn" ? "alert-triangle" : "info");
+          return `<button data-jump="${d.line}" class="w-full text-left rounded-xl border ${border} p-2.5 text-xs hover:brightness-110 transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold ${color} flex items-center gap-1.5">
+                <i data-lucide="${icon}" class="w-3.5 h-3.5 shrink-0"></i>
+                ${escapeHtml(d.title)}
+              </span>
+              <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-black/35 text-slate-200 shrink-0">Dòng ${d.line}</span>
+            </div>
+            <div class="text-[11px] text-slate-300 mt-1">${escapeHtml(d.tip)}</div>
+          </button>`;
+        }).join("");
+        dList.querySelectorAll("[data-jump]").forEach(btn => {
+          btn.addEventListener("click", () => jumpToLine(Number(btn.dataset.jump)));
+        });
+      }
+
+      renderOutline(code);
+      renderRadar();
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    }
+
+    function renderOutline(code) {
+      const box = document.getElementById("outline-list");
+      const lines = code.split("\n");
+      const items = [];
+      lines.forEach((l, i) => {
+        const t = l.trim();
+        let m;
+        if ((m = t.match(/^(def|class)\s+([a-zA-Z0-9_]+)/))) items.push({ line: i + 1, kind: m[1].toUpperCase(), name: m[2] });
+        else if ((m = t.match(/^(?:local\s+)?function\s+([a-zA-Z0-9_.:]+)/))) items.push({ line: i + 1, kind: "FUNC", name: m[1] });
+        else if ((m = t.match(/^(?:export\s+)?(?:async\s+)?function\s+([a-zA-Z0-9_]+)/))) items.push({ line: i + 1, kind: "FUNC", name: m[1] });
+        else if ((m = t.match(/^const\s+([a-zA-Z0-9_]+)\s*=\s*(?:async\s*)?\(/))) items.push({ line: i + 1, kind: "ARROW", name: m[1] });
+        else if ((m = t.match(/^(?:std::)?[a-zA-Z0-9_<>:]+\s+([a-zA-Z0-9_]+)\s*\([^;]*\)\s*\{/))) items.push({ line: i + 1, kind: "C++ FN", name: m[1] });
+      });
+      if (items.length === 0) {
+        box.innerHTML = `<div class="text-slate-400">Chưa tìm thấy hàm hoặc lớp nào trong đoạn code hiện tại.</div>`;
+        return;
+      }
+      box.innerHTML = items.map(it => `
+        <button data-ojump="${it.line}" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 transition text-left">
+          <span class="flex items-center gap-2">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 mono">${it.kind}</span>
+            <span class="mono text-slate-100">${escapeHtml(it.name)}</span>
+          </span>
+          <span class="text-[10px] text-slate-400 mono">Dòng ${it.line}</span>
+        </button>
+      `).join("");
+      box.querySelectorAll("[data-ojump]").forEach(b => {
+        b.addEventListener("click", () => jumpToLine(Number(b.dataset.ojump)));
+      });
+    }
+
+    function jumpToLine(lineNum) {
+      const lines = editor.value.split("\n");
+      const target = Math.max(1, Math.min(lines.length, lineNum));
+      let pos = 0;
+      for (let i = 0; i < target - 1; i++) pos += lines[i].length + 1;
+      editor.focus();
+      editor.setSelectionRange(pos, pos + (lines[target - 1] || "").length);
+      editor.scrollTop = Math.max(0, (target - 5) * 21);
+      gutter.scrollTop = editor.scrollTop;
+      updateCursorPos();
+    }
+
+    function updateCursorPos() {
+      const before = editor.value.slice(0, editor.selectionStart || 0);
+      const parts = before.split("\n");
+      document.getElementById("cursor-pos").textContent = `Dòng ${parts.length} : Cột ${parts[parts.length - 1].length + 1}`;
+    }
+
+    // =========================================================================
+    // 8. LIVE RUNNER & SIMULATOR
+    // =========================================================================
+    function appendLog(msg, type = "log") {
+      const out = document.getElementById("console-output");
+      const color = type === "err" ? "text-rose-400" : type === "warn" ? "text-amber-300" : type === "ok" ? "text-emerald-300" : type === "info" ? "text-sky-300" : "text-slate-100";
+      const div = document.createElement("div");
+      div.className = color + " break-words whitespace-pre-wrap";
+      div.textContent = msg;
+      out.appendChild(div);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function runOrScan() {
+      const out = document.getElementById("console-output");
+      const iframe = document.getElementById("html-preview");
+      out.innerHTML = "";
+      iframe.classList.add("hidden");
+      updateGutterAndRefresh();
+      playChime(660);
+
+      const code = editor.value;
+      const t0 = performance.now();
+
+      if (state.lang === "javascript") {
+        appendLog("▶ Đang thực thi JavaScript trực tiếp trong trình duyệt...", "info");
+        const fakeConsole = {
+          log: (...a) => appendLog(a.map(fmtVal).join(" "), "log"),
+          warn: (...a) => appendLog("⚠ " + a.map(fmtVal).join(" "), "warn"),
+          error: (...a) => appendLog("✖ " + a.map(fmtVal).join(" "), "err")
+        };
+        try {
+          const fn = new Function("console", code);
+          const ret = fn(fakeConsole);
+          const dt = (performance.now() - t0).toFixed(2);
+          if (ret !== undefined) appendLog("↳ Return: " + fmtVal(ret), "ok");
+          appendLog(`✔ Hoàn tất sau ${dt} ms`, "ok");
+          addXP(8, "Chạy JS thành công");
+        } catch (err) {
+          appendLog("✖ Lỗi thực thi: " + err.message, "err");
+        }
+      } else if (state.lang === "html") {
+        iframe.classList.remove("hidden");
+        iframe.srcdoc = code;
+        appendLog("✔ Đã hiển thị bản xem trước HTML/CSS trực tiếp ở khung bên dưới.", "ok");
+        addXP(5, "Xem trước HTML");
+      } else if (state.lang === "json") {
+        try {
+          const parsed = JSON.parse(code);
+          const keys = typeof parsed === "object" && parsed !== null ? Object.keys(parsed).length : 0;
+          appendLog(`✔ JSON hợp lệ! Số key cấp 1: ${keys}`, "ok");
+          appendLog(JSON.stringify(parsed, null, 2), "log");
+          addXP(5, "Kiểm tra JSON");
+        } catch (err) {
+          appendLog("✖ Lỗi JSON: " + err.message, "err");
+        }
+      } else {
+        const m = state.lastMetrics;
+        appendLog(`ℹ Ngôn ngữ ${state.lang.toUpperCase()} không chạy máy ảo trực tiếp trong trình duyệt — đã hoàn tất Quét tĩnh & Chấm điểm:`, "info");
+        appendLog(`• Rank: ${m.rank} (${m.avg}/100) | Dòng: ${m.lines} | Hàm/Lớp: ${m.funcs}`, "ok");
+        if (m.errors > 0) {
+          appendLog(`• Phát hiện ${m.errors} lỗi cần sửa. Xem chi tiết ở bảng Dò Lỗi bên phải.`, "err");
+        } else {
+          appendLog("• Không có lỗi cú pháp tĩnh nào được phát hiện!", "ok");
+          addXP(6, `Quét sạch ${state.lang.toUpperCase()}`);
+        }
+      }
+    }
+
+    function fmtVal(v) {
+      if (typeof v === "object" && v !== null) {
+        try { return JSON.stringify(v); } catch (e) { return String(v); }
+      }
+      return String(v);
+    }
+
+    // =========================================================================
+    // 9. AUTO-FIX & FORMATTER
+    // =========================================================================
+    function autoFixCode() {
+      let code = editor.value;
+      let changes = 0;
+
+      if (state.lang === "json") {
+        const fixed = code.replace(/,(\s*[}\]])/g, "$1");
+        if (fixed !== code) { code = fixed; changes++; }
+        try {
+          code = JSON.stringify(JSON.parse(code), null, 2);
+          changes++;
+        } catch (e) {}
+      } else if (state.lang === "python") {
+        code = code.split("\n").map(line => {
+          let l = line.replace(/\t/g, "    ").replace(/\s+$/, "");
+          const trimmed = l.trim();
+          if (/^(def|class|if|elif|else|for|while|try|except|finally|with)\b/.test(trimmed) && !trimmed.endsWith(":") && !trimmed.includes("#")) {
+            l += ":"; changes++;
+          }
+          if (/^print\s+(["'].*["'])$/.test(trimmed)) {
+            l = l.replace(/^(\s*)print\s+(.*)$/, "$1print($2)"); changes++;
+          }
+          if (/^print\s+["'][^"']+["']\s*,/.test(trimmed)) {
+            l = l.replace(/^(\s*)print\s+(.*)$/, "$1print($2)"); changes++;
+          }
+          return l;
+        }).join("\n");
+      } else if (state.lang === "lua") {
+        code = code.split("\n").map(line => {
+          let l = line;
+          if (/\bwait\s*\(/.test(l) && !/task\.wait\s*\(/.test(l)) {
+            l = l.replace(/\bwait\s*\(/g, "task.wait("); changes++;
+          }
+          if (/\bif\s+[^~=<>]*=[^=].*\bthen\b/.test(l)) {
+            l = l.replace(/(\bif\s+[^~=<>]*)=([^=].*\bthen\b)/, "$1==$2"); changes++;
+          }
+          return l;
+        }).join("\n");
+      } else if (state.lang === "javascript") {
+        code = code.split("\n").map(line => {
+          let l = line;
+          if (/\bvar\s+/.test(l)) { l = l.replace(/\bvar\s+/g, "let "); changes++; }
+          if (/[^=!]==[^=]/.test(l)) { l = l.replace(/([^=!])==([^=])/g, "$1===$2"); changes++; }
+          return l.replace(/\s+$/, "");
+        }).join("\n");
+      } else {
+        const trimmedLines = code.split("\n").map(l => l.replace(/\s+$/, "")).join("\n");
+        if (trimmedLines !== code) { code = trimmedLines; changes++; }
+      }
+
+      editor.value = code;
+      updateGutterAndRefresh();
+      if (changes > 0) {
+        addXP(10, `Sửa nhanh ${changes} điểm`);
+        showToast(`Đã tự động sửa ${changes} vấn đề!`, "ok");
+      } else {
+        showToast("Code không có lỗi sửa nhanh tự động nào.", "info");
+      }
+      playChime(780);
+    }
+
+    function formatCode() {
+      let code = editor.value;
+      if (state.lang === "json") {
+        try {
+          editor.value = JSON.stringify(JSON.parse(code), null, 2);
+          updateGutterAndRefresh();
+          showToast("Đã làm đẹp JSON!", "ok");
+          return;
+        } catch (e) {
+          showToast("JSON đang bị lỗi cú pháp, hãy Sửa nhanh trước!", "warn");
+          return;
+        }
+      }
+      editor.value = code.split("\n").map(l => l.replace(/\t/g, "  ").replace(/\s+$/, "")).join("\n").trim() + "\n";
+      updateGutterAndRefresh();
+      showToast("Đã làm đẹp khoảng trắng & thụt lề!", "ok");
+    }
+
+    // =========================================================================
+    // 10. PRESETS, QUICK CARDS & VAULT
+    // =========================================================================
+    function populatePresets() {
+      const sel = document.getElementById("preset-select");
+      const matching = PRESETS.filter(p => p.lang === state.lang);
+      const others = PRESETS.filter(p => p.lang !== state.lang);
+      sel.innerHTML = `<optgroup label="${state.lang.toUpperCase()}">` +
+        matching.map(p => `<option value="${p.id}">${p.name}</option>`).join("") +
+        `</optgroup><optgroup label="Ngôn ngữ khác">` +
+        others.map(p => `<option value="${p.id}">[${p.lang.toUpperCase()}] ${p.name}</option>`).join("") +
+        `</optgroup>`;
+    }
+
+    function loadPreset(presetId) {
+      const p = PRESETS.find(x => x.id === presetId);
+      if (!p) return;
+      state.lang = p.lang;
+      state.fileName = p.file;
+      document.getElementById("lang-select").value = p.lang;
+      document.getElementById("file-name-input").value = p.file;
+      editor.value = p.code;
+      populatePresets();
+      document.getElementById("preset-select").value = p.id;
+      updateGutterAndRefresh();
+      showToast(`Đã nạp: ${p.name}`, "info");
+    }
+
+    function renderQuickCards() {
+      const box = document.getElementById("quick-cards");
+      const list = state.quickFilter === "all" ? PRESETS : PRESETS.filter(p => p.lang === state.quickFilter);
+      box.innerHTML = list.map(p => `
+        <button data-qpreset="${p.id}" class="text-left rounded-xl p-2.5 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-sky-400/50 transition">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(p.name)}</span>
+            <span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-white/10 text-sky-300 shrink-0">${p.lang}</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-1 truncate">${escapeHtml(p.desc)}</div>
+        </button>
+      `).join("");
+      box.querySelectorAll("[data-qpreset]").forEach(btn => {
+        btn.addEventListener("click", () => loadPreset(btn.dataset.qpreset));
+      });
+    }
+
+    function renderVault() {
+      const q = (document.getElementById("vault-search").value || "").toLowerCase();
+      document.getElementById("vault-count").textContent = state.vault.length;
+      const box = document.getElementById("vault-list");
+      const filtered = state.vault.filter(it => it.title.toLowerCase().includes(q) || it.lang.toLowerCase().includes(q));
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="text-xs text-slate-400 bg-white/5 rounded-xl p-3 text-center">Chưa có script nào được lưu. Bấm nút <b>Lưu</b> ở thanh trên để lưu giữ code của bạn!</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(it => `
+        <div class="flex items-center justify-between gap-2 rounded-xl bg-white/5 border border-white/10 p-2.5">
+          <button data-vload="${it.id}" class="text-left flex-1 min-w-0">
+            <div class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(it.title)}</div>
+            <div class="text-[10px] text-slate-400">${it.lang.toUpperCase()} • ${it.rank || 'A'} • ${new Date(it.ts).toLocaleDateString('vi-VN')}</div>
+          </button>
+          <button data-vdel="${it.id}" class="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20" title="Xóa">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join("");
+      box.querySelectorAll("[data-vload]").forEach(b => {
+        b.addEventListener("click", () => {
+          const item = state.vault.find(x => x.id === b.dataset.vload);
+          if (!item) return;
+          state.lang = item.lang;
+          state.fileName = item.file || `saved.${extOf(item.lang)}`;
+          document.getElementById("lang-select").value = item.lang;
+          document.getElementById("file-name-input").value = state.fileName;
+          editor.value = item.code;
+          populatePresets();
+          updateGutterAndRefresh();
+          showToast(`Đã mở: ${item.title}`, "ok");
+        });
+      });
+      box.querySelectorAll("[data-vdel]").forEach(b => {
+        b.addEventListener("click", () => {
+          state.vault = state.vault.filter(x => x.id !== b.dataset.vdel);
+          saveStorage();
+          renderVault();
+          showToast("Đã xóa script khỏi kho", "info");
+        });
+      });
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    }
+
+    function extOf(lang) {
+      return { python: "py", lua: "lua", javascript: "js", html: "html", cpp: "cpp", sql: "sql", json: "json" }[lang] || "txt";
+    }
+
+    // =========================================================================
+    // 11. HELPERS (Toast, Copy with fallback, Escape HTML)
+    // =========================================================================
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const bg = type === "ok" ? "bg-emerald-950/90 border-emerald-400/50 text-emerald-200" :
+                 type === "warn" ? "bg-amber-950/90 border-amber-400/50 text-amber-200" :
+                 type === "err" ? "bg-rose-950/90 border-rose-400/50 text-rose-200" :
+                 "bg-slate-900/90 border-sky-400/50 text-sky-100";
+      el.className = `toast px-3.5 py-2 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md ${bg}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 2600);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Đã sao chép code vào clipboard!", "ok")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Đã sao chép code!", "ok");
+      } catch (e) {
+        showToast("Không thể tự sao chép, hãy nhấn Ctrl+C.", "warn");
+      }
+      ta.remove();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 12. EVENT BINDINGS & INIT
+    // =========================================================================
+    function bindEvents() {
+      let debounceTimer = null;
+      editor.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(updateGutterAndRefresh, 140);
+        updateCursorPos();
+      });
+      editor.addEventListener("scroll", () => { gutter.scrollTop = editor.scrollTop; });
+      editor.addEventListener("click", updateCursorPos);
+      editor.addEventListener("keyup", updateCursorPos);
+
+      editor.addEventListener("keydown", e => {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const s = editor.selectionStart, end = editor.selectionEnd;
+          const indent = state.lang === "python" ? "    " : "  ";
+          editor.value = editor.value.slice(0, s) + indent + editor.value.slice(end);
+          editor.selectionStart = editor.selectionEnd = s + indent.length;
+          updateGutterAndRefresh();
+        } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          runOrScan();
+        } else if ((e.ctrlKey || e.metaKey) && e.key === "/") {
+          e.preventDefault();
+          const prefix = state.lang === "python" ? "# " : (state.lang === "lua" || state.lang === "sql") ? "-- " : "// ";
+          const s = editor.selectionStart, end = editor.selectionEnd;
+          const lineStart = editor.value.lastIndexOf("\n", s - 1) + 1;
+          const lineEnd = editor.value.indexOf("\n", end);
+          const actualEnd = lineEnd === -1 ? editor.value.length : lineEnd;
+          const block = editor.value.slice(lineStart, actualEnd).split("\n").map(l => l.trimStart().startsWith(prefix.trim()) ? l.replace(prefix, "").replace(prefix.trim(), "") : prefix + l).join("\n");
+          editor.value = editor.value.slice(0, lineStart) + block + editor.value.slice(actualEnd);
+          updateGutterAndRefresh();
+        }
+      });
+
+      document.getElementById("lang-select").addEventListener("change", e => {
+        state.lang = e.target.value;
+        populatePresets();
+        const first = PRESETS.find(p => p.lang === state.lang);
+        if (first) loadPreset(first.id);
+        else updateGutterAndRefresh();
+      });
+
+      document.getElementById("preset-select").addEventListener("change", e => loadPreset(e.target.value));
+      document.getElementById("file-name-input").addEventListener("input", e => { state.fileName = e.target.value || `code.${extOf(state.lang)}`; });
+
+      document.getElementById("btn-run").addEventListener("click", runOrScan);
+      document.getElementById("btn-autofix").addEventListener("click", autoFixCode);
+      document.getElementById("btn-format").addEventListener("click", formatCode);
+      document.getElementById("btn-copy").addEventListener("click", () => copyText(editor.value));
+      document.getElementById("btn-download").addEventListener("click", () => {
+        const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = state.fileName || `aetheria.${extOf(state.lang)}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Đã tải file về máy!", "ok");
+      });
+
+      document.getElementById("btn-load-buggy").addEventListener("click", () => {
+        loadPreset(state.lang === "lua" ? "lua_buggy" : "py_buggy");
+      });
+      document.getElementById("btn-clear-code").addEventListener("click", () => {
+        editor.value = "";
+        updateGutterAndRefresh();
+        showToast("Đã xóa trắng trình soạn thảo", "info");
+      });
+      document.getElementById("btn-clear-console").addEventListener("click", () => {
+        document.getElementById("console-output").innerHTML = `<div class="text-slate-400">// Đã dọn console.</div>`;
+        document.getElementById("html-preview").classList.add("hidden");
+      });
+
+      // Theme buttons
+      document.querySelectorAll(".theme-dot").forEach(btn => {
+        btn.addEventListener("click", () => applyTheme(btn.dataset.theme));
+      });
+
+      // Audio, Spin, Zen
+      document.getElementById("btn-audio").addEventListener("click", toggleAudio);
+      document.getElementById("btn-spin").addEventListener("click", () => {
+        cosmicSpin = !cosmicSpin;
+        document.getElementById("spin-label").textContent = cosmicSpin ? "Quay" : "Đứng";
+      });
+      const toggleZen = () => {
+        const on = document.body.classList.toggle("zen-mode");
+        document.getElementById("btn-zen-exit").classList.toggle("hidden", !on);
+      };
+      document.getElementById("btn-zen").addEventListener("click", toggleZen);
+      document.getElementById("btn-zen-exit").addEventListener("click", toggleZen);
+
+      // Output Tabs
+      document.querySelectorAll(".out-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.outtab;
+          document.querySelectorAll(".out-tab").forEach(t => {
+            t.classList.toggle("active", t === tab);
+            t.classList.toggle("text-slate-300", t !== tab);
+          });
+          document.querySelectorAll(".out-panel").forEach(p => p.classList.add("hidden"));
+          document.getElementById("panel-" + target).classList.remove("hidden");
+        });
+      });
+
+      // Quick filters
+      document.querySelectorAll(".qf-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.quickFilter = btn.dataset.filter;
+          document.querySelectorAll(".qf-btn").forEach(b => {
+            b.className = b === btn
+              ? "qf-btn text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-white"
+              : "qf-btn text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-300";
+          });
+          renderQuickCards();
+        });
+      });
+
+      // Vault Modal
+      const modal = document.getElementById("save-modal");
+      document.getElementById("btn-save-vault").addEventListener("click", () => {
+        document.getElementById("modal-script-title").value = state.fileName.replace(/\.[^.]+$/, "");
+        modal.classList.remove("hidden");
+      });
+      document.getElementById("modal-cancel").addEventListener("click", () => modal.classList.add("hidden"));
+      document.getElementById("modal-confirm-save").addEventListener("click", () => {
+        const title = document.getElementById("modal-script-title").value.trim() || state.fileName;
+        state.vault.unshift({
+          id: "v_" + Date.now(),
+          title,
+          file: state.fileName,
+          lang: state.lang,
+          code: editor.value,
+          rank: state.lastMetrics ? state.lastMetrics.rank : "A",
+          ts: Date.now()
+        });
+        saveStorage();
+        renderVault();
+        modal.classList.add("hidden");
+        addXP(12, "Lưu script vào kho");
+      });
+      document.getElementById("vault-search").addEventListener("input", renderVault);
+      document.getElementById("btn-export-vault").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state.vault, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "aetheria_vault.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Đã xuất kho script ra JSON!", "ok");
+      });
+
+      // Toolkit actions
+      document.getElementById("tool-strip-comments").addEventListener("click", () => {
+        editor.value = editor.value.split("\n").filter(l => !/^\s*(#|\/\/|--)/.test(l)).join("\n");
+        updateGutterAndRefresh();
+        showToast("Đã xóa các dòng ghi chú!", "ok");
+      });
+      document.getElementById("tool-minify").addEventListener("click", () => {
+        editor.value = editor.value.split("\n").filter(l => l.trim() && !/^\s*(#|\/\/|--)/.test(l)).map(l => l.trim()).join(state.lang === "python" ? "\n" : " ");
+        updateGutterAndRefresh();
+        showToast("Đã thu gọn code!", "ok");
+      });
+      document.getElementById("tool-sort-lines").addEventListener("click", () => {
+        editor.value = editor.value.split("\n").sort((a, b) => a.localeCompare(b)).join("\n");
+        updateGutterAndRefresh();
+        showToast("Đã sắp xếp các dòng A → Z!", "ok");
+      });
+      document.getElementById("tool-dedupe").addEventListener("click", () => {
+        const uniq = [...new Set(editor.value.split("\n"))];
+        editor.value = uniq.join("\n");
+        updateGutterAndRefresh();
+        showToast("Đã lọc các dòng trùng lặp!", "ok");
+      });
+      document.getElementById("tool-upper").addEventListener("click", () => {
+        try {
+          const b64 = btoa(unescape(encodeURIComponent(editor.value)));
+          document.querySelector('[data-outtab="console"]').click();
+          document.getElementById("console-output").innerHTML = "";
+          appendLog("🔐 Base64 đã mã hóa:", "info");
+          appendLog(b64, "ok");
+        } catch (e) { showToast("Lỗi mã hóa Base64", "err"); }
+      });
+      document.getElementById("tool-decode").addEventListener("click", () => {
+        try {
+          const txt = decodeURIComponent(escape(atob(editor.value.trim())));
+          document.querySelector('[data-outtab="console"]').click();
+          document.getElementById("console-output").innerHTML = "";
+          appendLog("🔓 Base64 đã giải mã:", "info");
+          appendLog(txt, "ok");
+        } catch (e) { showToast("Nội dung không phải Base64 hợp lệ!", "warn"); }
+      });
+      document.getElementById("tool-count-freq").addEventListener("click", () => {
+        const words = editor.value.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || [];
+        const freq = {};
+        words.forEach(w => { if (w.length > 2) freq[w] = (freq[w] || 0) + 1; });
+        const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        document.querySelector('[data-outtab="console"]').click();
+        document.getElementById("console-output").innerHTML = "";
+        appendLog("📊 Top 8 từ khóa xuất hiện nhiều nhất:", "info");
+        top.forEach(([k, v]) => appendLog(`  • ${k}: ${v} lần`, "ok"));
+      });
+      document.getElementById("tool-cosmic-ring").addEventListener("click", () => {
+        ringHyperMode = !ringHyperMode;
+        showToast(ringHyperMode ? "Đã bật Vành Đai Siêu Sáng ✨" : "Vành đai về chế độ dịu mắt", "info");
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initCosmos();
+      bindEvents();
+      populatePresets();
+      renderQuickCards();
+      renderVault();
+      loadPreset("py_orbit");
+      addXP(0);
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    });
+  </script>
 </body>
 </html>
